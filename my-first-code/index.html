@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>我的待办事项</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- 顶部导航 -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand">MyTodo</div>
+      <nav class="nav-links">
+        <a href="#page-home" class="active">首页</a>
+        <a href="#page-study">学习</a>
+        <a href="#page-about">关于</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 中间主内容 -->
+  <main class="page-main">
+    <section id="page-home" class="page-section active">
+      <div class="card">
+        <h1>我的待办事项</h1>
+
+        <div class="input-row">
+          <button id="clearBtn" class="clear-btn">清空全部</button>
+          <input id="todoInput" placeholder="输入任务，例如：学习 Flexbox">
+          <button id="addBtn">添加</button>
+        </div>
+
+        <p id="emptyTip" class="empty-tip">还没有任务，先添加一个吧</p>
+        <ul id="todoList" class="todo-list"></ul>
+      </div>
+    </section>
+
+    <section id="page-study" class="page-section">
+  <div class="card">
+    <h1>学习记录</h1>
+
+    <div class="input-row">
+      <input id="noteInput" placeholder="记录一条学习笔记，例如：理解 Flex 布局">
+      <button id="noteAddBtn">保存笔记</button>
+    </div>
+
+    <p id="noteEmptyTip" class="empty-tip">还没有笔记，先记录一条吧</p>
+    <ul id="noteList" class="todo-list"></ul>
+  </div>
+</section>
+
+    <section id="page-about" class="page-section">
+      <div class="card">
+        <h1>关于 MyTodo</h1>
+        <p>这是我用 HTML、CSS 和 JavaScript 手写的第一个完整页面。</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部页脚 -->
+  <footer class="page-footer">
+    <p>© 2026 MyTodo · 用 VS Code 手写的前端练习</p>
+  </footer>
+
+  <script src="./script.js"></script>
+</body>
+</html>
