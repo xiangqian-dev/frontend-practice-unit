@@ -9,13 +9,28 @@
   <div class="container">
     <h1>午餐转盘</h1>
 
-    <div class="wheel-wrapper">
-      <div class="pointer"></div>
-      <div class="wheel" id="wheel"></div>
-    </div>
+    <div class="layout">
+      <section class="wheel-section">
+        <div class="wheel-wrapper">
+          <div class="pointer"></div>
+          <div class="wheel" id="wheel"></div>
+        </div>
 
-    <button id="spinBtn" class="spin-btn">旋转转盘</button>
-    <p id="result" class="result">点击按钮，看看今天吃什么</p>
+        <button id="spinBtn" class="spin-btn">旋转转盘</button>
+        <p id="result" class="result">点击按钮，看看今天吃什么</p>
+      </section>
+
+      <section class="menu-manager">
+        <h2>自定义菜单</h2>
+
+        <div class="menu-input-row">
+          <input id="optionInput" placeholder="输入午餐选项，例如：火锅">
+          <button id="addOptionBtn">添加</button>
+        </div>
+
+        <ul id="optionList" class="option-list"></ul>
+      </section>
+    </div>
   </div>
 
   <script src="./script.js"></script>
