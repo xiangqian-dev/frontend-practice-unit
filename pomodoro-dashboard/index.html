@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>番茄专注仪表盘</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <h1>番茄专注仪表盘</h1>
+      <div class="mode-tabs" id="modeTabs">
+        <button data-mode="focus" class="mode-tab active">专注</button>
+        <button data-mode="short" class="mode-tab">短休</button>
+        <button data-mode="long" class="mode-tab">长休</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- 左侧计时区 -->
+      <section class="timer-panel">
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 300 300">
+            <circle class="ring-bg" cx="150" cy="150" r="130"></circle>
+            <circle class="ring-progress" id="ringProgress" cx="150" cy="150" r="130"></circle>
+          </svg>
+          <div class="ring-center">
+            <p class="mode-label" id="modeLabel">专注时间</p>
+            <p class="time-text" id="timeText">25:00</p>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="startPauseBtn" class="btn primary">开始</button>
+          <button id="resetBtn" class="btn">重置</button>
+          <button id="skipBtn" class="btn">跳过</button>
+        </div>
+      </section>
+
+      <!-- 右侧设置与统计 -->
+      <aside class="side-panel">
+        <section class="card">
+          <h2>时长设置（分钟）</h2>
+          <div class="setting-row">
+            <label for="focusInput">专注</label>
+            <input id="focusInput" type="number" min="1" max="120" value="25">
+          </div>
+          <div class="setting-row">
+            <label for="shortInput">短休</label>
+            <input id="shortInput" type="number" min="1" max="60" value="5">
+          </div>
+          <div class="setting-row">
+            <label for="longInput">长休</label>
+            <input id="longInput" type="number" min="1" max="60" value="15">
+          </div>
+          <button id="saveSettingsBtn" class="btn small">保存设置</button>
+        </section>
+
+        <section class="card">
+          <h2>今日统计</h2>
+          <div class="stats">
+            <div class="stat-item">
+              <span class="stat-num" id="sessionCount">0</span>
+              <span class="stat-label">完成专注（次）</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-num" id="focusMinutes">0</span>
+              <span class="stat-label">专注时长（分钟）</span>
+            </div>
+          </div>
+          <button id="resetStatsBtn" class="btn small danger">重置今日统计</button>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="./script.js"></script>
+</body>
+</html>
