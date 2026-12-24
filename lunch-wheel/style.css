@@ -1,0 +1,93 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: sans-serif;
+  background-color: #f5f7fa;
+  color: #222;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.container {
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 28px;
+  font-size: 32px;
+}
+
+.wheel-wrapper {
+  position: relative;
+  width: 360px;
+  height: 360px;
+  margin: 0 auto 28px;
+}
+
+/* 顶部指针 */
+.pointer {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-top: 28px solid #222;
+  z-index: 10;
+}
+
+/* 转盘 */
+.wheel {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  position: relative;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+}
+
+/* 扇形里的文字 */
+.label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 按钮 */
+.spin-btn {
+  padding: 12px 30px;
+  border: none;
+  border-radius: 999px;
+  background-color: #2c7be5;
+  color: #fff;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.spin-btn:hover {
+  background-color: #1a5fb4;
+}
+
+.spin-btn:disabled {
+  background-color: #9db6dd;
+  cursor: not-allowed;
+}
+
+.result {
+  margin-top: 18px;
+  font-size: 20px;
+  font-weight: bold;
+  color: #222;
+}
