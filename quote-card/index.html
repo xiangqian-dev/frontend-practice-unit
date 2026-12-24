@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>编程灵感卡片</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app">
+    <h1>编程灵感卡片</h1>
+
+    <main class="layout">
+      <section class="quote-panel">
+        <div class="status" id="status">准备就绪</div>
+
+        <blockquote class="quote-box">
+          <p id="quoteText">点击下方按钮，获取一条新的灵感。</p>
+          <footer id="quoteFrom">—</footer>
+        </blockquote>
+
+        <div class="actions">
+          <button id="fetchBtn" class="btn primary">换一条</button>
+          <button id="favoriteBtn" class="btn">收藏</button>
+          <button id="copyBtn" class="btn">复制</button>
+        </div>
+      </section>
+
+      <aside class="favorite-panel">
+        <h2>我的收藏</h2>
+        <p id="emptyTip" class="empty-tip">还没有收藏，遇到喜欢的句子点“收藏”吧。</p>
+        <ul id="favoriteList" class="favorite-list"></ul>
+      </aside>
+    </main>
+  </div>
+
+  <script src="./script.js"></script>
+</body>
+</html>
