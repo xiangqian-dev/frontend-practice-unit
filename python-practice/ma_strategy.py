@@ -10,15 +10,38 @@ import statistics
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def generate_prices(days, seed):
+def parse_args():
+    parser = argparse.ArgumentParser(description="均线策略本地回测（纯标准库）")
+    parser.add_argument("--short", type=int, default=5)
+    parser.add_argument("--long", type=int, default=20)
+    parser.add_argument("--cash", type=float, default=100000.0)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--days", type=int, default=300)
+    args = parser.parse_args()
+    if not (args.short < args.long):
+        print("错误：--short 必须小于 --long")
+        raise SystemExit(1)
+    if not (args.days > args.long):
+        print("错误：--days 必须大于 --long")
+        raise SystemExit(1)
+    if not (args.cash > 0):
+        print("错误：--cash 必须大于 0")
+        raise SystemExit(1)
+    return args
+
+
+def generate_sample_prices(days, seed):
     rng = random.Random(seed)
     phases = []
-    seg = days // 10
+    seg = max(days // 10, 5)
+    level = 10.0
     for k in range(10):
         start = k * seg
         end = (k + 1) * seg if k < 9 else days
-        p0 = 10.0 + (k % 3) * 2.0
-        p1 = p0 + (3.0 if k % 2 == 0 else -3.0)
+        drift = rng.uniform(-4.0, 4.0)
+        p0 = level
+        p1 = level + drift
+        level = p1
         phases.append((start, end, float(p0), float(p1)))
     prices = []
     for start, end, p0, p1 in phases:
@@ -30,8 +53,12 @@ def generate_prices(days, seed):
     return prices[:days]
 
 
-def run_backtest(prices, short, long, cash):
-    money = cash
+def calc_ma(prices, window):
+    return [sum(prices[i - window + 1:i + 1]) / window for i in range(window - 1, len(prices))]
+
+
+def run_backtest(prices, short_window, long_window, initial_cash, seed=42):
+    money = initial_cash
     shares = 0
     buy_cost_basis = 0.0
     buy_triggered = False
@@ -39,6 +66,7 @@ def run_backtest(prices, short, long, cash):
     sell_count = 0
     win_count = 0
     loss_count = 0
+    draw_count = 0
     profit_sum = 0.0
     loss_sum = 0.0
     trades = []
@@ -47,17 +75,20 @@ def run_backtest(prices, short, long, cash):
     daily_positions = []
     buy_markers = []
     sell_markers = []
+    logs = []
 
-    peak = cash
+    peak = initial_cash
     max_drawdown = 0.0
     max_dd_start = 0
     max_dd_end = 0
+    max_dd_peak_value = initial_cash
+    max_dd_valley_value = initial_cash
     cur_peak_day = 0
 
-    for i in range(long, len(prices)):
-        window = prices[i - long + 1: i + 1]
-        ma_short = sum(window[-short:]) / short
-        ma_long = sum(window) / long
+    for i in range(long_window, len(prices)):
+        window = prices[i - long_window + 1: i + 1]
+        ma_short = sum(window[-short_window:]) / short_window
+        ma_long = sum(window) / long_window
         current_price = prices[i]
         day = i + 1
         prev_equity = money + shares * (prices[i - 1] if i > 0 else current_price)
@@ -75,6 +106,7 @@ def run_backtest(prices, short, long, cash):
                 buy_triggered = True
                 trade_count += 1
                 buy_markers.append(day)
+                logs.append(f"[第{day}天] 买入(金叉): 价格 {current_price:.2f}，股数 {buy_shares}，费用 {fee:.2f}")
                 trades.append({"day": day, "direction": "BUY", "price": current_price, "shares": buy_shares, "fee": round(fee, 2), "profit": None})
         elif ma_short < ma_long and shares > 0:
             amount = shares * current_price
@@ -88,10 +120,13 @@ def run_backtest(prices, short, long, cash):
             if profit > 0:
                 win_count += 1
                 profit_sum += profit
-            else:
+            elif profit < 0:
                 loss_count += 1
                 loss_sum += abs(profit)
+            else:
+                draw_count += 1
             sell_markers.append(day)
+            logs.append(f"[第{day}天] 卖出(死叉): 价格 {current_price:.2f}，股数 {shares}，费用 {fee:.2f}，盈亏 {profit:.2f}")
             trades.append({"day": day, "direction": "SELL", "price": current_price, "shares": shares, "fee": round(fee, 2), "profit": round(profit, 2)})
             shares = 0
             buy_triggered = False
@@ -111,11 +146,13 @@ def run_backtest(prices, short, long, cash):
             max_drawdown = dd
             max_dd_start = cur_peak_day
             max_dd_end = day
+            max_dd_peak_value = peak
+            max_dd_valley_value = portfolio_value
 
     final_value = money + shares * prices[-1]
-    total_return = (final_value / cash - 1) * 100
+    total_return = (final_value / initial_cash - 1) * 100
     days_n = len(equity_curve)
-    annual_return = ((final_value / cash) ** (252 / days_n) - 1) * 100 if days_n > 0 else 0.0
+    annual_return = ((final_value / initial_cash) ** (252 / days_n) - 1) * 100 if days_n > 0 else 0.0
 
     returns = [equity_curve[i]["equity"] / equity_curve[i - 1]["equity"] - 1 for i in range(1, len(equity_curve))]
     vol = statistics.pstdev(returns) * (252 ** 0.5) * 100 if returns else 0.0
@@ -125,8 +162,8 @@ def run_backtest(prices, short, long, cash):
     bp = [10.0]
     for _ in range(len(prices) - 1):
         bp.append(round(bp[-1] * (1 + rng.uniform(-0.015, 0.018)), 2))
-    be = [cash * (p / bp[0]) for p in bp]
-    bench_aligned = be[long - 1:]
+    be = [initial_cash * (p / bp[0]) for p in bp]
+    bench_aligned = be[long_window - 1:]
     benchmark_return = (bench_aligned[-1] / bench_aligned[0] - 1) * 100 if bench_aligned else 0.0
     bench_returns = [bench_aligned[i] / bench_aligned[i - 1] - 1 for i in range(1, len(bench_aligned))]
     bench_vol = (statistics.pstdev(bench_returns) * (252 ** 0.5) * 100) if bench_returns else 0.0
@@ -137,9 +174,10 @@ def run_backtest(prices, short, long, cash):
 
     data = {
         "security": "000001.XSHE",
-        "short": short,
-        "long": long,
-        "initial_cash": cash,
+        "short": short_window,
+        "long": long_window,
+        "seed": seed,
+        "initial_cash": initial_cash,
         "trading_days": len(prices),
         "equity_curve": equity_curve,
         "daily_pnl": daily_pnl,
@@ -147,6 +185,7 @@ def run_backtest(prices, short, long, cash):
         "bench_equity": [{"day": equity_curve[i]["day"], "equity": round(bench_aligned[i], 2)} for i in range(len(equity_curve))],
         "buy_markers": buy_markers,
         "sell_markers": sell_markers,
+        "logs": logs,
         "trades": trades,
         "metrics": {
             "final_value": round(final_value, 2),
@@ -155,12 +194,15 @@ def run_backtest(prices, short, long, cash):
             "max_drawdown": round(max_drawdown * 100, 2),
             "max_dd_start": max_dd_start,
             "max_dd_end": max_dd_end,
+            "max_dd_peak_value": round(max_dd_peak_value, 2),
+            "max_dd_valley_value": round(max_dd_valley_value, 2),
             "benchmark_return": round(benchmark_return, 2),
             "excess_return": round(excess_return, 2),
             "win_rate": round(win_rate, 2),
             "profit_loss_ratio": (round(profit_loss_ratio, 2) if profit_loss_ratio is not None else None),
             "win_count": win_count,
             "loss_count": loss_count,
+            "draw_count": draw_count,
             "trade_count": trade_count,
             "sell_count": sell_count,
             "volatility": round(vol, 2),
@@ -171,7 +213,22 @@ def run_backtest(prices, short, long, cash):
     return data
 
 
-def write_outputs(data):
+def calc_metrics(equity_curve, trades, initial_cash, benchmark_prices):
+    # 兼容封装：指标已在 run_backtest 中计算，此处仅返回基础统计
+    sell_trades = [t for t in trades if t["direction"] == "SELL"]
+    win_count = sum(1 for t in sell_trades if t.get("profit", 0) > 0)
+    loss_count = sum(1 for t in sell_trades if t.get("profit", 0) < 0)
+    draw_count = sum(1 for t in sell_trades if t.get("profit", 0) == 0)
+    return {
+        "win_count": win_count,
+        "loss_count": loss_count,
+        "draw_count": draw_count,
+        "sell_count": len(sell_trades),
+        "trade_count": len(trades),
+    }
+
+
+def write_csv_and_json(data):
     eq_path = os.path.join(BASE_DIR, "backtest_equity.csv")
     tr_path = os.path.join(BASE_DIR, "backtest_trades.csv")
     json_path = os.path.join(BASE_DIR, "backtest_data.json")
@@ -225,7 +282,7 @@ HTML_HEADER = """<!DOCTYPE html>
 <title>均线策略回测报告</title>
 <script src="lib/echarts.min.js"></script>
 <style>
-{css_block}
+CSS_BLOCK_PH
 </style>
 </head>
 <body>
@@ -234,6 +291,7 @@ HTML_HEADER = """<!DOCTYPE html>
   <div>标的：SECURITY_PH</div>
   <div>区间：第1日 ~ 第DAYS_PH日</div>
   <div>初始资金：CASH_PH</div>
+  <div>参数：PARAMS_PH</div>
   <div>频率：日线</div>
   <div class="status">回测完成</div>
 </div>
@@ -243,6 +301,7 @@ HTML_HEADER = """<!DOCTYPE html>
     <a data-tab="trades">交易详情</a>
     <a data-tab="positions">每日持仓&收益</a>
     <a data-tab="risk">风险分析</a>
+    <a data-tab="logs">日志输出</a>
   </div>
   <div class="main">
     <div id="overview" class="panel active">
@@ -258,6 +317,9 @@ HTML_HEADER = """<!DOCTYPE html>
     <div id="risk" class="panel">
       <div class="metrics" id="m2"></div>
       <div class="chart" id="chart2" style="height:360px;"></div>
+    </div>
+    <div id="logs" class="panel">
+      <div class="tbl-wrap" style="max-height:520px;"><pre id="logBox" style="padding:12px;margin:0;font-family:Consolas,monospace;font-size:12px;line-height:1.6;"></pre></div>
     </div>
   </div>
 </div>
@@ -334,51 +396,54 @@ document.querySelectorAll('.sidebar a').forEach(a => {
 """
 
 
-def _items_js(container, items):
-    lines = [f"metricCard('{container}', ["]
-    for label, value in items:
-        lines.append(f"  ['{label}', '{value}'],")
-    lines.append("]);")
-    return "\n".join(lines)
-
-
-def generate_report_html(data):
+def write_html_report(data, params):
     m = data["metrics"]
     if m["loss_count"] == 0:
-        pl_ratio_text = "— (无亏损交易)"
+        pl_ratio_text = "—（无亏损交易）"
     else:
         pl_ratio_text = str(m["profit_loss_ratio"])
 
-    header = HTML_HEADER.replace("{css_block}", CSS.strip())
+    header = HTML_HEADER.replace("CSS_BLOCK_PH", CSS.strip())
     header = header.replace("SECURITY_PH", data["security"])
     header = header.replace("DAYS_PH", str(data["trading_days"]))
     header = header.replace("CASH_PH", f"{data['initial_cash']:.0f}")
+    header = header.replace("PARAMS_PH", f"MA{data['short']}/MA{data['long']} · seed {data['seed']}")
     header = header.replace("DATA_JSON_PH", json.dumps(data, ensure_ascii=False))
 
-    m1 = _items_js("m1", [
-        ("策略收益", f"{m['total_return']}%"),
-        ("策略年化", f"{m['annual_return']}%"),
-        ("基准收益", f"{m['benchmark_return']}%"),
-        ("超额收益", f"{m['excess_return']}%"),
-        ("最大回撤", f"{m['max_drawdown']}%"),
-        ("胜率", f"{m['win_rate']}%"),
-        ("盈亏比", pl_ratio_text),
-        ("交易次数", str(m["trade_count"])),
-        ("盈利次数", str(m["win_count"])),
-        ("亏损次数", str(m["loss_count"])),
-        ("波动率", f"{m['volatility']}%"),
-        ("夏普比率", str(m["sharpe"])),
+    m1 = "\n".join([
+        "metricCard('m1', [",
+        f"  ['策略收益', '{m['total_return']}%'],",
+        f"  ['策略年化', '{m['annual_return']}%'],",
+        f"  ['基准收益', '{m['benchmark_return']}%'],",
+        f"  ['超额收益', '{m['excess_return']}%'],",
+        f"  ['最大回撤', '{m['max_drawdown']}%'],",
+        f"  ['胜率', '{m['win_rate']}%'],",
+        f"  ['盈亏比', '{pl_ratio_text}'],",
+        f"  ['成交笔数（买+卖）', '{m['trade_count']}'],",
+        f"  ['完成回合（卖出）', '{m['sell_count']}'],",
+        f"  ['盈利次数', '{m['win_count']}'],",
+        f"  ['亏损次数', '{m['loss_count']}'],",
+        f"  ['平局次数', '{m['draw_count']}'],",
+        f"  ['波动率', '{m['volatility']}%'],",
+        f"  ['夏普比率', '{m['sharpe']}'],",
+        "]);",
     ])
-    m2 = _items_js("m2", [
-        ("最大回撤", f"{m['max_drawdown']}%"),
-        ("最大回撤区间", f"D{m['max_dd_start']}~D{m['max_dd_end']}"),
-        ("策略波动率", f"{m['volatility']}%"),
-        ("夏普比率", str(m["sharpe"])),
-        ("基准收益率", f"{m['benchmark_return']}%"),
-        ("基准波动率", f"{m['bench_volatility']}%"),
+    m2 = "\n".join([
+        "metricCard('m2', [",
+        f"  ['最大回撤', '{m['max_drawdown']}%'],",
+        f"  ['最大回撤区间', '第{m['max_dd_start']}天 ~ 第{m['max_dd_end']}天（D{m['max_dd_start']}~D{m['max_dd_end']}）'],",
+        f"  ['峰值日', 'D{m['max_dd_start']}'],",
+        f"  ['峰值净值', '{m['max_dd_peak_value']}'],",
+        f"  ['谷值日', 'D{m['max_dd_end']}'],",
+        f"  ['谷值净值', '{m['max_dd_valley_value']}'],",
+        f"  ['策略波动率', '{m['volatility']}%'],",
+        f"  ['夏普比率', '{m['sharpe']}'],",
+        f"  ['基准收益率', '{m['benchmark_return']}%'],",
+        f"  ['基准波动率', '{m['bench_volatility']}%'],",
+        "]);",
     ])
 
-    trade_js_lines = [
+    trade_js = "\n".join([
         "const tt = document.getElementById('tradeTable');",
         "let h = '<thead><tr><th>天数</th><th>方向</th><th class=\"right\">价格</th><th class=\"right\">股数</th><th class=\"right\">成交额</th><th class=\"right\">费用</th><th class=\"right\">盈亏</th></tr></thead><tbody>';",
         "data.trades.forEach(t => {",
@@ -389,8 +454,8 @@ def generate_report_html(data):
         "});",
         "h += '</tbody>';",
         "tt.innerHTML = h;",
-    ]
-    pos_js_lines = [
+    ])
+    pos_js = "\n".join([
         "const pt = document.getElementById('posTable');",
         "let ph = '<thead><tr><th>天数</th><th class=\"right\">收盘价</th><th class=\"right\">现金</th><th class=\"right\">持仓股数</th><th class=\"right\">持仓市值</th><th class=\"right\">组合总值</th></tr></thead><tbody>';",
         "data.daily_positions.forEach(p => {",
@@ -398,7 +463,7 @@ def generate_report_html(data):
         "});",
         "ph += '</tbody>';",
         "pt.innerHTML = ph;",
-    ]
+    ])
 
     extra_js = "\n".join([
         "function metricCard(container, items){",
@@ -412,8 +477,10 @@ def generate_report_html(data):
         "}",
         m1,
         m2,
-        "\n".join(trade_js_lines),
-        "\n".join(pos_js_lines),
+        trade_js,
+        pos_js,
+        "const lb = document.getElementById('logBox');",
+        "lb.textContent = (data.logs || []).join(String.fromCharCode(10));",
     ])
 
     html = header + extra_js + HTML_FOOTER
@@ -424,30 +491,26 @@ def generate_report_html(data):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="均线策略本地回测（纯标准库）")
-    parser.add_argument("--short", type=int, default=5)
-    parser.add_argument("--long", type=int, default=20)
-    parser.add_argument("--cash", type=float, default=100000.0)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--days", type=int, default=300)
-    args = parser.parse_args()
-
-    prices = generate_prices(args.days, args.seed)
-    data = run_backtest(prices, args.short, args.long, args.cash)
-    write_outputs(data)
-    report_path = generate_report_html(data)
+    args = parse_args()
+    prices = generate_sample_prices(args.days, args.seed)
+    data = run_backtest(prices, args.short, args.long, args.cash, args.seed)
+    calc_metrics(data["equity_curve"], data["trades"], args.cash, None)
+    write_csv_and_json(data)
+    report_path = write_html_report(data, args)
     m = data["metrics"]
+    print(f"MA{args.short}/MA{args.long} | 初始资金 {args.cash:.0f} | 交易天数 {args.days} | seed {args.seed}")
     print("========== 回测摘要 ==========")
-    print(f"成交笔数: {m['trade_count']}")
-    print(f"完成交易回合: {m['sell_count']}")
-    print(f"胜率: {m['win_rate']}%")
-    print(f"盈亏比: {m['profit_loss_ratio'] if m['profit_loss_ratio'] is not None else '— (无亏损交易)'}")
-    print(f"最大回撤区间: D{m['max_dd_start']} ~ D{m['max_dd_end']}")
     print(f"最终总值: {m['final_value']:.2f}")
     print(f"总收益率: {m['total_return']:.2f}%")
-    print(f"基准收益率: {m['benchmark_return']:.2f}%")
-    print(f"超额收益: {m['excess_return']:.2f}%")
-    print(f"最大回撤: {m['max_drawdown']:.2f}%")
+    print(f"年化收益率: {m['annual_return']:.2f}%")
+    print(f"最大回撤: {m['max_drawdown']:.2f}% (D{m['max_dd_start']} ~ D{m['max_dd_end']})")
+    print(f"成交笔数: {m['trade_count']}")
+    print(f"完成回合: {m['sell_count']}")
+    print(f"盈利次数: {m['win_count']}")
+    print(f"亏损次数: {m['loss_count']}")
+    print(f"平局次数: {m['draw_count']}")
+    print(f"胜率: {m['win_rate']}%")
+    print(f"盈亏比: {m['profit_loss_ratio'] if m['profit_loss_ratio'] is not None else '—（无亏损交易）'}")
     print(f"报告: {report_path}")
     print("==============================")
 
