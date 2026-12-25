@@ -18,6 +18,7 @@ STAMP_TAX_RATE = 0.001
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EQUITY_CSV = os.path.join(BASE_DIR, "backtest_equity.csv")
 TRADES_CSV = os.path.join(BASE_DIR, "backtest_trades.csv")
+REPORT_HTML = os.path.join(BASE_DIR, "backtest_report.html")
 
 
 def generate_sample_prices(n=60, seed=42):
@@ -158,6 +159,83 @@ def run_backtest(prices):
     return summary, trades, equity_curve
 
 
+def generate_report_html(summary, trades, equity_curve):
+    # SVG 折线图
+    width, height = 800, 300
+    pad = 40
+    equities = [e for _, e in equity_curve]
+    if not equities:
+        equities = [INITIAL_CASH]
+    mn, mx = min(equities), max(equities)
+    if mx == mn:
+        mx = mn + 1
+    n = len(equity_curve)
+    points = []
+    for idx, (day, eq) in enumerate(equity_curve):
+        x = pad + (width - 2 * pad) * (idx / (n - 1)) if n > 1 else width / 2
+        y = height - pad - (height - 2 * pad) * (eq - mn) / (mx - mn)
+        points.append(f"{x:.1f},{y:.1f}")
+    polyline = " ".join(points)
+
+    trade_rows = ""
+    for t in trades:
+        profit = "" if t["profit"] == "" else f"{t['profit']:.2f}"
+        trade_rows += (
+            f"<tr><td>{t['day']}</td><td>{t['direction']}</td>"
+            f"<td>{t['price']:.2f}</td><td>{t['shares']}</td>"
+            f"<td>{t['fee']:.2f}</td><td>{profit}</td></tr>\n"
+        )
+
+    html = f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>均线策略回测报告</title>
+<style>
+  body {{ font-family: "Segoe UI", Arial, sans-serif; background: #f5f7fa; color: #1f2937; margin: 0; padding: 24px; }}
+  h1 {{ color: #1d4ed8; margin-bottom: 16px; }}
+  .cards {{ display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }}
+  .card {{ background: #ffffff; border-radius: 12px; padding: 16px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); min-width: 160px; }}
+  .card .label {{ font-size: 12px; color: #6b7280; }}
+  .card .value {{ font-size: 20px; font-weight: 700; color: #1d4ed8; margin-top: 4px; }}
+  .section {{ background: #ffffff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 24px; }}
+  table {{ width: 100%; border-collapse: collapse; }}
+  th, td {{ padding: 8px 12px; border-bottom: 1px solid #e5e7eb; text-align: center; }}
+  th {{ background: #eff6ff; color: #1d4ed8; }}
+  svg {{ width: 100%; height: auto; }}
+</style>
+</head>
+<body>
+  <h1>均线策略回测报告</h1>
+  <div class="cards">
+    <div class="card"><div class="label">最终总值</div><div class="value">{summary['final_value']:.2f}</div></div>
+    <div class="card"><div class="label">总收益率</div><div class="value">{summary['total_return']:.2f}%</div></div>
+    <div class="card"><div class="label">交易次数</div><div class="value">{summary['trade_count']}</div></div>
+    <div class="card"><div class="label">卖出胜率</div><div class="value">{summary['win_rate']:.2f}%</div></div>
+    <div class="card"><div class="label">最大回撤</div><div class="value">{summary['max_drawdown']:.2f}%</div></div>
+  </div>
+  <div class="section">
+    <h2>每日净值</h2>
+    <svg viewBox="0 0 {width} {height}" xmlns="http://www.w3.org/2000/svg">
+      <polyline fill="none" stroke="#1d4ed8" stroke-width="2" points="{polyline}" />
+    </svg>
+  </div>
+  <div class="section">
+    <h2>交易明细</h2>
+    <table>
+      <thead><tr><th>天数</th><th>方向</th><th>价格</th><th>股数</th><th>费用</th><th>盈亏</th></tr></thead>
+      <tbody>
+{trade_rows}      </tbody>
+    </table>
+  </div>
+</body>
+</html>
+"""
+    with open(REPORT_HTML, "w", encoding="utf-8") as f:
+        f.write(html)
+    return REPORT_HTML
+
+
 def main():
     prices = generate_sample_prices()
     print(f"加载 {len(prices)} 条模拟收盘价\n")
@@ -173,6 +251,9 @@ def main():
     print("==============================")
     print(f"\n净值已写入: {EQUITY_CSV}")
     print(f"交易记录已写入: {TRADES_CSV}")
+
+    report_path = generate_report_html(summary, trades, equity_curve)
+    print(f"HTML 报告已生成: {report_path}")
 
     print("\n========== 交易明细 ==========")
     if trades:
