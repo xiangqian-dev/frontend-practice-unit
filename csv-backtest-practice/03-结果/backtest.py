@@ -63,6 +63,81 @@ def load_prices(csv_path):
     return prices
 
 
+def calc_ma(closes, window):
+    """计算简单移动平均线。返回从第 window-1 个点开始的 MA 序列。"""
+    if window <= 0:
+        raise ValueError("MA 窗口必须大于 0")
+    if window > len(closes):
+        return []
+    return [sum(closes[i - window + 1:i + 1]) / window for i in range(window - 1, len(closes))]
+
+
+def calc_buy_fee(amount):
+    """买入佣金：成交额 * 0.0003，最低 5 元。"""
+    return max(amount * 0.0003, 5.0)
+
+
+def calc_sell_fee(amount):
+    """卖出佣金：成交额 * 0.0003，最低 5 元。"""
+    return max(amount * 0.0003, 5.0)
+
+
+def calc_stamp_tax(amount):
+    """卖出印花税：成交额 * 0.001。"""
+    return amount * 0.001
+
+
+def calc_buy(money, price):
+    """A股买入：用可用资金95%，100股整数倍，资金不足不买入。"""
+    invest = money * 0.95
+    raw_shares = int(invest / price)
+    shares = (raw_shares // 100) * 100
+    if shares < 100:
+        return None
+    amount = shares * price
+    fee = calc_buy_fee(amount)
+    return {"shares": shares, "amount": amount, "fee": fee, "total_cost": amount + fee}
+
+
+def calc_sell(shares, price, buy_cost_basis):
+    """A股卖出：佣金+印花税，返回成交额、费用、到手金额、盈亏。"""
+    amount = shares * price
+    commission = calc_sell_fee(amount)
+    stamp_tax = calc_stamp_tax(amount)
+    fee = commission + stamp_tax
+    money_added = amount - fee
+    profit = money_added - buy_cost_basis
+    return {"amount": amount, "fee": fee, "money_added": money_added, "profit": profit}
+
+
+def calc_max_drawdown(equity_curve, initial_cash=0.0, initial_day=0):
+    """计算最大回撤：历史最高净值到随后最低净值。
+    返回 (max_dd, start_day, end_day, peak_value, valley_value)。
+    """
+    if not equity_curve:
+        return 0.0, initial_day, initial_day, float(initial_cash), float(initial_cash)
+    peak = float(initial_cash)
+    cur_peak_day = initial_day
+    max_dd = 0.0
+    start_day = initial_day
+    end_day = initial_day
+    peak_value = float(initial_cash)
+    valley_value = float(initial_cash)
+    for day, eq in equity_curve:
+        eq = float(eq)
+        if eq > peak:
+            peak = eq
+            cur_peak_day = day
+            peak_value = eq
+        dd = (peak - eq) / peak if peak else 0.0
+        if dd > max_dd:
+            max_dd = dd
+            start_day = cur_peak_day
+            end_day = day
+            valley_value = eq
+    return max_dd, start_day, end_day, peak_value, valley_value
+
+
 def run_backtest(prices, short, long, cash):
     money = cash
     shares = 0
