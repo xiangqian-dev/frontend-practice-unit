@@ -79,74 +79,229 @@ def write_summary_csv(rows, path):
             ])
 
 
-def write_summary_html(rows, path):
-    # 风格与现有回测报告一致，纯本地，无 CDN
-    header = (
-        '<tr>'
-        '<th>短均线</th><th>长均线</th><th class="right">最终总值</th>'
-        '<th class="right">总收益率</th><th class="right">年化收益率</th>'
-        '<th class="right">最大回撤</th><th class="center">最大回撤区间</th>'
-        '<th class="center">成交笔数</th><th class="center">完成回合</th>'
-        '<th class="center">盈利次数</th><th class="center">亏损次数</th>'
-        '<th class="center">平局次数</th><th class="right">胜率</th>'
-        '<th class="right">盈亏比</th>'
-        '</tr>'
+def pl_text(r):
+    return "—（无亏损交易）" if r["loss_count"] == 0 else str(r["profit_loss_ratio"])
+
+
+def build_row_html(r, idx, highlight=""):
+    pl = pl_text(r)
+    return (
+        f'<tr data-idx="{idx}"{highlight}>'
+        f'<td class="center">{r["short"]}</td>'
+        f'<td class="center">{r["long"]}</td>'
+        f'<td class="right">{r["final_value"]:.2f}</td>'
+        f'<td class="right">{r["total_return"]:.2f}%</td>'
+        f'<td class="right">{r["annual_return"]:.2f}%</td>'
+        f'<td class="right">{r["max_drawdown"]:.2f}%</td>'
+        f'<td class="center">第{r["max_dd_start"]}天 ~ 第{r["max_dd_end"]}天</td>'
+        f'<td class="center">{r["trade_count"]}</td>'
+        f'<td class="center">{r["sell_count"]}</td>'
+        f'<td class="center">{r["win_count"]}</td>'
+        f'<td class="center">{r["loss_count"]}</td>'
+        f'<td class="center">{r["draw_count"]}</td>'
+        f'<td class="right">{r["win_rate"]:.2f}%</td>'
+        f'<td class="right">{pl}</td>'
+        f'</tr>'
     )
-    body = ""
-    for r in rows:
-        pl = "—（无亏损交易）" if r["loss_count"] == 0 else str(r["profit_loss_ratio"])
-        body += (
-            '<tr>'
-            f'<td class="center">{r["short"]}</td>'
-            f'<td class="center">{r["long"]}</td>'
-            f'<td class="right">{r["final_value"]:.2f}</td>'
-            f'<td class="right">{r["total_return"]:.2f}%</td>'
-            f'<td class="right">{r["annual_return"]:.2f}%</td>'
-            f'<td class="right">{r["max_drawdown"]:.2f}%</td>'
-            f'<td class="center">第{r["max_dd_start"]}天 ~ 第{r["max_dd_end"]}天</td>'
-            f'<td class="center">{r["trade_count"]}</td>'
-            f'<td class="center">{r["sell_count"]}</td>'
-            f'<td class="center">{r["win_count"]}</td>'
-            f'<td class="center">{r["loss_count"]}</td>'
-            f'<td class="center">{r["draw_count"]}</td>'
-            f'<td class="right">{r["win_rate"]:.2f}%</td>'
-            f'<td class="right">{pl}</td>'
-            '</tr>'
-        )
-    # 高亮：收益最高、回撤最小
+
+
+def write_summary_html(rows, path):
+    raw_json = json.dumps(rows, ensure_ascii=False)
+
     best_return = max(rows, key=lambda r: r["total_return"])
     min_dd = min(rows, key=lambda r: r["max_drawdown"])
 
-    def cls(r):
-        c = []
-        if r is best_return:
-            c.append("highlight")
-        if r is min_dd:
-            c.append("highlight")
-        return ' class="highlight"' if c else ""
+    def th(col, label, sortable, cls=""):
+        if sortable:
+            return (
+                f'<th class="sortable {cls}" data-col="{col}">{label}'
+                f'<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th>'
+            )
+        return f'<th class="{cls}">{label}</th>'
 
+    header = (
+        '<tr>'
+        + th("short", "短均线", True, "center")
+        + th("long", "长均线", True, "center")
+        + th("final_value", "最终总值", True, "right")
+        + th("total_return", "总收益率", True, "right")
+        + th("annual_return", "年化收益率", True, "right")
+        + th("max_drawdown", "最大回撤", True, "right")
+        + th("max_dd_interval", "最大回撤区间", False, "center")
+        + th("trade_count", "成交笔数", True, "center")
+        + th("sell_count", "完成回合", True, "center")
+        + th("win_count", "盈利次数", False, "center")
+        + th("loss_count", "亏损次数", False, "center")
+        + th("draw_count", "平局次数", False, "center")
+        + th("win_rate", "胜率", True, "right")
+        + th("profit_loss_ratio", "盈亏比", True, "right")
+        + '</tr>'
+    )
+
+    # 初始 body（由 JS 重新渲染，此处留空即可；保留结构供无 JS 时降级）
     body = ""
-    for r in rows:
-        pl = "—（无亏损交易）" if r["loss_count"] == 0 else str(r["profit_loss_ratio"])
-        c = cls(r)
-        body += (
-            '<tr' + c + '>'
-            f'<td class="center">{r["short"]}</td>'
-            f'<td class="center">{r["long"]}</td>'
-            f'<td class="right">{r["final_value"]:.2f}</td>'
-            f'<td class="right">{r["total_return"]:.2f}%</td>'
-            f'<td class="right">{r["annual_return"]:.2f}%</td>'
-            f'<td class="right">{r["max_drawdown"]:.2f}%</td>'
-            f'<td class="center">第{r["max_dd_start"]}天 ~ 第{r["max_dd_end"]}天</td>'
-            f'<td class="center">{r["trade_count"]}</td>'
-            f'<td class="center">{r["sell_count"]}</td>'
-            f'<td class="center">{r["win_count"]}</td>'
-            f'<td class="center">{r["loss_count"]}</td>'
-            f'<td class="center">{r["draw_count"]}</td>'
-            f'<td class="right">{r["win_rate"]:.2f}%</td>'
-            f'<td class="right">{pl}</td>'
-            '</tr>'
-        )
+
+    script = r"""
+<script>
+const RAW_DATA = __RAW_DATA__;
+const tbody = document.getElementById('tbody');
+const resultCountEl = document.getElementById('resultCount');
+let sortCol = null;
+let sortAsc = true;
+
+function cellSortKey(r, col) {
+    const v = r[col];
+    if (v === null || v === undefined) return { sortKey: null, isNA: true };
+    if (typeof v === 'number') return { sortKey: v, isNA: false };
+    if (typeof v === 'string') {
+        if (v === '—（无亏损交易）' || v === '') return { sortKey: null, isNA: true };
+        // 去掉百分号后解析数字
+        const m = v.replace(/%/g, '').match(/[-+]?\d*\.?\d+/);
+        if (m) return { sortKey: parseFloat(m[0]), isNA: false };
+        return { sortKey: v, isNA: false };
+    }
+    return { sortKey: null, isNA: true };
+}
+
+function setSortIcon(col, asc) {
+    document.querySelectorAll('thead th.sortable').forEach(th => {
+        th.querySelector('.sort-icon').textContent = '';
+    });
+    const th = document.querySelector('thead th.sortable[data-col="' + col + '"]');
+    if (th) {
+        th.querySelector('.sort-icon').textContent = asc ? ' ▲' : ' ▼';
+    }
+}
+
+function filterIndices() {
+    const win100 = document.getElementById('win100').checked;
+    const ddThresh = document.getElementById('ddThresh').value;
+    const thresh = ddThresh === '' ? null : parseFloat(ddThresh);
+    const result = [];
+    for (let i = 0; i < RAW_DATA.length; i++) {
+        const r = RAW_DATA[i];
+        if (win100 && r.win_rate !== 100) continue;
+        if (thresh !== null && !isNaN(thresh) && r.max_drawdown > thresh) continue;
+        result.push(i);
+    }
+    return result;
+}
+
+function sortIndices(indices, col, asc) {
+    indices.sort((a, b) => {
+        const va = cellSortKey(RAW_DATA[a], col);
+        const vb = cellSortKey(RAW_DATA[b], col);
+        if (va.isNA && vb.isNA) return 0;
+        if (va.isNA) return 1;
+        if (vb.isNA) return -1;
+        if (va.sortKey < vb.sortKey) return asc ? -1 : 1;
+        if (va.sortKey > vb.sortKey) return asc ? 1 : -1;
+        return 0;
+    });
+    return indices;
+}
+
+function buildRowHTML(r, idx, highlight) {
+    const pl = r.profit_loss_ratio === null ? '—（无亏损交易）' : String(r.profit_loss_ratio);
+    const hl = highlight ? ' class="highlight"' : '';
+    return (
+        '<tr data-idx="' + idx + '"' + hl + '>' +
+        '<td class="center">' + r.short + '</td>' +
+        '<td class="center">' + r.long + '</td>' +
+        '<td class="right">' + r.final_value.toFixed(2) + '</td>' +
+        '<td class="right">' + r.total_return.toFixed(2) + '%</td>' +
+        '<td class="right">' + r.annual_return.toFixed(2) + '%</td>' +
+        '<td class="right">' + r.max_drawdown.toFixed(2) + '%</td>' +
+        '<td class="center">第' + r.max_dd_start + '天 ~ 第' + r.max_dd_end + '天</td>' +
+        '<td class="center">' + r.trade_count + '</td>' +
+        '<td class="center">' + r.sell_count + '</td>' +
+        '<td class="center">' + r.win_count + '</td>' +
+        '<td class="center">' + r.loss_count + '</td>' +
+        '<td class="center">' + r.draw_count + '</td>' +
+        '<td class="right">' + r.win_rate.toFixed(2) + '%</td>' +
+        '<td class="right">' + pl + '</td>' +
+        '</tr>'
+    );
+}
+
+function render(indices) {
+    tbody.innerHTML = '';
+    if (indices.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 14;
+        td.className = 'center empty';
+        td.textContent = '无符合条件数据';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        document.querySelectorAll('tr.highlight').forEach(tr => tr.classList.remove('highlight'));
+        resultCountEl.textContent = '0';
+        return;
+    }
+    const bestReturn = indices.reduce((a, b) => RAW_DATA[a].total_return > RAW_DATA[b].total_return ? a : b);
+    const minDD = indices.reduce((a, b) => RAW_DATA[a].max_drawdown < RAW_DATA[b].max_drawdown ? a : b);
+    let html = '';
+    for (const idx of indices) {
+        const r = RAW_DATA[idx];
+        const highlight = (idx === bestReturn || idx === minDD) ? ' highlight' : '';
+        html += buildRowHTML(r, idx, highlight);
+    }
+    tbody.innerHTML = html;
+    resultCountEl.textContent = indices.length;
+}
+
+function applySort(col) {
+    if (sortCol === col) {
+        sortAsc = !sortAsc;
+    } else {
+        sortCol = col;
+        sortAsc = true;
+    }
+    setSortIcon(col, sortAsc);
+    const indices = sortIndices(filterIndices(), col, sortAsc);
+    render(indices);
+}
+
+document.querySelectorAll('thead th.sortable').forEach(th => {
+    th.addEventListener('click', function () {
+        applySort(this.getAttribute('data-col'));
+    });
+});
+
+document.getElementById('win100').addEventListener('change', function () {
+    let indices = filterIndices();
+    if (sortCol) {
+        indices = sortIndices(indices, sortCol, sortAsc);
+        setSortIcon(sortCol, sortAsc);
+    }
+    render(indices);
+});
+
+document.getElementById('ddThresh').addEventListener('input', function () {
+    let indices = filterIndices();
+    if (sortCol) {
+        indices = sortIndices(indices, sortCol, sortAsc);
+        setSortIcon(sortCol, sortAsc);
+    }
+    render(indices);
+});
+
+document.getElementById('btnReset').addEventListener('click', function () {
+    document.getElementById('win100').checked = false;
+    document.getElementById('ddThresh').value = '';
+    sortCol = null;
+    sortAsc = true;
+    document.querySelectorAll('thead th.sortable .sort-icon').forEach(span => {
+        span.textContent = '';
+    });
+    render(filterIndices());
+});
+
+// 初始渲染：无条件显示全部行
+render(filterIndices());
+</script>
+"""
+    script = script.replace("__RAW_DATA__", raw_json)
 
     html = f"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -159,13 +314,25 @@ def write_summary_html(rows, path):
   .container {{ max-width: 1100px; margin: 0 auto; padding: 24px; }}
   h1 {{ color:#1d4ed8; margin: 0 0 8px 0; }}
   .subtitle {{ color:#6b7280; font-size:13px; margin-bottom:20px; }}
+  .controls {{ margin: 12px 0; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }}
+  .controls label {{ font-size: 13px; color:#374151; display: flex; align-items: center; gap: 6px; cursor: pointer; }}
+  .controls input[type="checkbox"] {{ width: 16px; height: 16px; }}
+  .controls input[type="number"] {{ width: 90px; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; }}
+  .controls button {{ padding: 6px 14px; border: 1px solid #d1d5db; background:#fff; border-radius: 6px; font-size: 13px; cursor: pointer; color:#374151; }}
+  .controls button:hover {{ background:#f3f4f6; border-color:#9ca3af; }}
+  .controls button.primary {{ background:#1d4ed8; color:#fff; border-color:#1d4ed8; }}
+  .controls button.primary:hover {{ background:#1e40af; }}
+  .count {{ font-size: 13px; color:#6b7280; margin-left: auto; }}
   .tbl-wrap {{ background:#fff; border:1px solid #e5e7eb; border-radius:8px; overflow:auto; }}
   table {{ width:100%; border-collapse:collapse; font-size:13px; }}
   th,td {{ padding:10px 12px; border-bottom:1px solid #e5e7eb; }}
   th {{ background:#eef4ff; color:#1d4ed8; position:sticky; top:0; }}
+  .sortable {{ cursor: pointer; user-select: none; }}
+  .sortable:hover {{ background:#e2e8f0; }}
   .right {{ text-align:right; }}
   .center {{ text-align:center; }}
   .highlight {{ background:#fffbeb; }}
+  .empty {{ color:#9ca3af; font-style: italic; }}
   .note {{ font-size:12px; color:#9ca3af; margin-top:12px; }}
 </style>
 </head>
@@ -175,15 +342,22 @@ def write_summary_html(rows, path):
   <div>标的：sample_prices.csv · 初始资金：100000 · 参数对比</div>
 </div>
 <div class="container">
-  <div class="subtitle">共运行 {len(rows)} 组有效参数，已高亮收益最高与回撤最小的行</div>
+  <div class="subtitle" id="resultCountText">共运行 {len(rows)} 组有效参数，已高亮收益最高与回撤最小的行</div>
+  <div class="controls">
+    <label><input type="checkbox" id="win100"> 只看胜率 100%</label>
+    <label>最大回撤 ≤ <input type="number" id="ddThresh" step="0.01"> %</label>
+    <button id="btnReset" type="button">重置</button>
+    <div class="count" id="resultCount">{len(rows)}</div>
+  </div>
   <div class="tbl-wrap">
     <table>
       <thead>{header}</thead>
-      <tbody>{body}</tbody>
+      <tbody id="tbody"></tbody>
     </table>
   </div>
   <div class="note">说明：每组回测结果已分别写入 03-结果/batch_runs/MA{{short}}_MA{{long}}/ 目录，未覆盖根目录下单次报告。</div>
 </div>
+{script}
 </body>
 </html>
 """
