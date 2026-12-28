@@ -1,33 +1,32 @@
-# Frontend Practice Unit
+# Frontend & Python Practice Unit
 
-这是我使用 HTML、CSS 和 JavaScript 手写的前端练习项目集合（单位电脑练习仓库）。
+这是我使用 HTML、CSS、JavaScript 和 Python 标准库完成的前端与量化回测练习项目集合。
 
 ## 项目结构
 
-- `my-first-code/`：待办事项（Todo）应用
-  - 支持添加、删除、标记完成、清空全部
-  - 支持首页 / 学习 / 关于单页切换
-  - 学习记录支持保存笔记
-  - 使用 `localStorage` 保存数据，刷新不丢失
-  - 适配窄屏显示
-
 - `calculator/`：简易计算器
-  - 支持加减乘除、清空、退格、等于
-  - 使用 CSS Grid 布局
-  - 处理除以 0、连续运算符等边界情况
-  - 支持键盘输入
-
-## 使用方式
-
-用浏览器直接打开各项目里的 `index.html`，或在 VS Code 中使用 Live Server 预览。
+- `lunch-wheel/`：午餐转盘（自定义菜单 + localStorage）
+- `my-first-code/`：待办事项 Todo（单页切换、学习笔记、localStorage）
+- `pomodoro-dashboard/`：番茄专注仪表盘（SVG 进度、状态切换、Web Audio）
+- `quote-card/`：编程灵感卡片（fetch、收藏、剪贴板）
+- `csv-backtest-practice/`：CSV 行情双均线回测工作流
+  - `01-需求/`：任务说明与原始数据（只读）
+  - `02-草稿/`：AI 与实验工作区
+  - `03-结果/`：最终脚本、HTML 报告、批量参数对比、单元测试与进度记录
+- `python-practice/`：早期均线策略练习
 
 ## 技术栈
 
-- HTML5
-- CSS3（Flexbox、Grid、媒体查询）
-- JavaScript（DOM、事件、localStorage）
+- HTML5 / CSS3（Flexbox、Grid、响应式、动画）
+- JavaScript（DOM、事件、fetch、localStorage、Clipboard、Web Audio）
+- Python 标准库（csv、argparse、unittest、HTML 报告生成）
+- ECharts（本地离线引入）
+- Git / GitHub / GitHub Pages
 
-## 版本管理
+## 本地运行
 
-- Git 本地提交
-- GitHub 远程仓库：`frontend-practice-unit`
+- 前端项目：浏览器打开各自 `index.html`，或 VS Code Live Server
+- 单次回测：
+  ```powershell
+  cd csv-backtest-practice
+  python 03-结果/backtest.py
