@@ -3,40 +3,216 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>前端练习作品集</title>
+  <title>我的前端与 Python 练习作品集</title>
   <style>
-    body { font-family: sans-serif; background: #f5f7fa; color: #222; max-width: 800px; margin: 40px auto; padding: 0 20px; }
-    h1 { text-align: center; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
-    .card { background: #fff; border-radius: 12px; padding: 24px; text-decoration: none; color: #222; box-shadow: 0 4px 12px rgba(0,0,0,0.08); transition: transform 0.2s; }
-    .card:hover { transform: translateY(-4px); }
-    .card h2 { margin: 0 0 8px; color: #2c7be5; }
-    .card p { margin: 0; font-size: 14px; color: #666; }
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --text: #222;
+      --muted: #667085;
+      --primary: #2c7be5;
+      --border: #e6ebf1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 40px 20px 32px;
+      font-family: sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    header h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    h2 {
+      margin: 32px 0 16px;
+      font-size: 20px;
+      color: var(--primary);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--card);
+      border-radius: 14px;
+      padding: 22px;
+      text-decoration: none;
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.09);
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      color: var(--primary);
+    }
+
+    .card p {
+      margin: 0 0 16px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eef4ff;
+      color: #2c7be5;
+      font-size: 12px;
+    }
+
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
-  <h1>我的前端练习作品集</h1>
-  <div class="grid">
-    <a class="card" href="./calculator/index.html">
-      <h2>简易计算器</h2>
-      <p>支持加减乘除、键盘输入与异常处理</p>
-    </a>
-    <a class="card" href="./lunch-wheel/index.html">
-      <h2>午餐转盘</h2>
-      <p>自定义菜单，随机选择今日午餐</p>
-    </a>
-    <a class="card" href="./pomodoro-dashboard/index.html">
-      <h2>番茄专注仪表盘</h2>
-      <p>环形进度、状态切换与今日统计</p>
-    </a>
-    <a class="card" href="./my-first-code/index.html">
-      <h2>我的第一个代码</h2>
-      <p>待办事项、学习笔记与单页切换</p>
-    </a>
-    <a class="card" href="./quote-card/index.html">
-  <h2>编程灵感卡片</h2>
-  <p>异步获取句子、收藏与复制到剪贴板</p>
-</a>
+  <div class="container">
+    <header>
+      <h1>我的前端与 Python 练习作品集</h1>
+      <p>HTML / CSS / JavaScript / Python 标准库回测与可视化</p>
+    </header>
+
+    <h2>交互小应用</h2>
+    <div class="grid">
+      <a class="card" href="./calculator/index.html">
+        <div>
+          <h3>简易计算器</h3>
+          <p>支持加减乘除、清空、退格、除零保护、连续运算符替换、键盘输入与显示美化。</p>
+        </div>
+        <div class="tags">
+          <span class="tag">HTML</span>
+          <span class="tag">CSS Grid</span>
+          <span class="tag">JS</span>
+        </div>
+      </a>
+
+      <a class="card" href="./lunch-wheel/index.html">
+        <div>
+          <h3>午餐转盘</h3>
+          <p>conic-gradient 扇形、旋转动画、指针与结果一致、自定义菜单与 localStorage 持久化。</p>
+        </div>
+        <div class="tags">
+          <span class="tag">CSS 动画</span>
+          <span class="tag">SVG/JS</span>
+          <span class="tag">localStorage</span>
+        </div>
+      </a>
+
+      <a class="card" href="./pomodoro-dashboard/index.html">
+        <div>
+          <h3>番茄专注仪表盘</h3>
+          <p>SVG 环形进度、专注/短休/长休状态切换、Web Audio 提示音、今日统计与跨天重置。</p>
+        </div>
+        <div class="tags">
+          <span class="tag">SVG</span>
+          <span class="tag">状态机</span>
+          <span class="tag">Web Audio</span>
+        </div>
+      </a>
+
+      <a class="card" href="./quote-card/index.html">
+        <div>
+          <h3>编程灵感卡片</h3>
+          <p>fetch 异步获取句子、加载/失败兜底、收藏到 localStorage、一键复制到剪贴板。</p>
+        </div>
+        <div class="tags">
+          <span class="tag">fetch</span>
+          <span class="tag">async/await</span>
+          <span class="tag">Clipboard</span>
+        </div>
+      </a>
+
+      <a class="card" href="./my-first-code/index.html">
+        <div>
+          <h3>我的第一个代码（Todo）</h3>
+          <p>待办增删改、完成状态、清空确认、单页导航、学习笔记保存与响应式布局。</p>
+        </div>
+        <div class="tags">
+          <span class="tag">DOM</span>
+          <span class="tag">Flex 布局</span>
+          <span class="tag">localStorage</span>
+        </div>
+      </a>
+    </div>
+
+    <h2>Python 双均线回测与可视化</h2>
+    <div class="grid">
+      <a class="card" href="./csv-backtest-practice/03-结果/参数对比汇总.html">
+        <div>
+          <h3>双均线参数对比汇总</h3>
+          <p>本地 CSV 回测多组 MA 参数，对比最终总值、收益率、最大回撤、胜率与盈亏比。</p>
+        </div>
+        <div class="tags">
+          <span class="tag">Python 标准库</span>
+          <span class="tag">CSV</span>
+          <span class="tag">批量回测</span>
+        </div>
+      </a>
+
+      <a class="card" href="./csv-backtest-practice/03-结果/backtest_report.html">
+        <div>
+          <h3>双均线回测详情报告</h3>
+          <p>左侧多标签切换、ECharts 三图联动、交易明细、每日持仓与风险回撤分析。</p>
+        </div>
+        <div class="tags">
+          <span class="tag">ECharts</span>
+          <span class="tag">A 股规则</span>
+          <span class="tag">回撤分析</span>
+        </div>
+      </a>
+    </div>
+
+    <footer>
+      © 2026 向千德 · VS Code 本地练习
+    </footer>
   </div>
 </body>
 </html>
