@@ -23,10 +23,10 @@ def parse_args():
     p.add_argument("--out", default=DEFAULT_OUT)
     a = p.parse_args()
     if not (a.short < a.long):
-        print("错误：--short 必须小于 --long")
+        print("错误：--short 必须小于 --long", flush=True)
         raise SystemExit(1)
     if not (a.cash > 0):
-        print("错误：--cash 必须大于 0")
+        print("错误：--cash 必须大于 0", flush=True)
         raise SystemExit(1)
     return a
 
@@ -34,7 +34,7 @@ def parse_args():
 def load_prices(csv_path):
     """使用 pandas 读取 CSV，返回 (prices_list, trading_days_count)。"""
     if not os.path.exists(csv_path):
-        print(f"错误：找不到文件 {csv_path}")
+        print(f"错误：找不到文件 {csv_path}", flush=True)
         raise SystemExit(1)
     try:
         df = pd.read_csv(csv_path)
@@ -109,7 +109,7 @@ def calc_sell(shares, price, buy_cost_basis):
 def calc_max_drawdown(equity_curve, initial_cash=0.0, initial_day=0):
     if not equity_curve:
         return 0.0, initial_day, initial_day, float(initial_cash), float(initial_cash)
-    peak = float(initial_cash)
+    peak = None
     cur_peak_day = initial_day
     max_dd = 0.0
     start_day = initial_day
@@ -118,16 +118,24 @@ def calc_max_drawdown(equity_curve, initial_cash=0.0, initial_day=0):
     valley_value = float(initial_cash)
     for day, eq in equity_curve:
         eq = float(eq)
-        if eq > peak:
+        if peak is None:
             peak = eq
             cur_peak_day = day
             peak_value = eq
-        dd = (peak - eq) / peak if peak else 0.0
-        if dd > max_dd:
-            max_dd = dd
-            start_day = cur_peak_day
-            end_day = day
             valley_value = eq
+            start_day = day
+            end_day = day
+        else:
+            if eq > peak:
+                peak = eq
+                cur_peak_day = day
+                peak_value = eq
+            dd = (peak - eq) / peak if peak else 0.0
+            if dd > max_dd:
+                max_dd = dd
+                start_day = cur_peak_day
+                end_day = day
+                valley_value = eq
     return max_dd, start_day, end_day, peak_value, valley_value
 
 
@@ -151,13 +159,13 @@ def run_backtest(prices, short, long, cash, security="000001_2023_2024.csv"):
     sell_markers = []
     logs = []
 
-    peak = cash
+    peak = None
+    cur_peak_day = None
     max_dd = 0.0
     max_dd_start = 0
     max_dd_end = 0
-    max_dd_peak_value = cash
-    max_dd_valley_value = cash
-    cur_peak_day = 0
+    max_dd_peak_value = 0.0
+    max_dd_valley_value = 0.0
 
     closes = [p[1] for p in prices]
 
@@ -223,16 +231,25 @@ def run_backtest(prices, short, long, cash, security="000001_2023_2024.csv"):
         daily_pnl.append({"day": day, "pnl": round(pnl, 2)})
         daily_positions.append({"day": day, "price": current_price, "cash": round(money, 2), "shares": shares, "market_value": round(shares * current_price, 2), "total": round(portfolio_value, 2)})
 
-        if portfolio_value > peak:
+        if peak is None:
             peak = portfolio_value
             cur_peak_day = day
-        dd = (peak - portfolio_value) / peak if peak else 0.0
-        if dd > max_dd:
-            max_dd = dd
-            max_dd_start = cur_peak_day
-            max_dd_end = day
-            max_dd_peak_value = peak
+            max_dd_peak_value = portfolio_value
             max_dd_valley_value = portfolio_value
+            max_dd_start = day
+            max_dd_end = day
+        else:
+            if portfolio_value > peak:
+                peak = portfolio_value
+                cur_peak_day = day
+                max_dd_peak_value = portfolio_value
+            dd = (peak - portfolio_value) / peak if peak else 0.0
+            if dd > max_dd:
+                max_dd = dd
+                max_dd_start = cur_peak_day
+                max_dd_end = day
+                max_dd_peak_value = peak
+                max_dd_valley_value = portfolio_value
 
     final_value = money + shares * closes[-1]
     total_return = (final_value / cash - 1) * 100
@@ -383,6 +400,7 @@ def write_html_report(data, out_dir):
   <div>初始资金：CASH_PH</div>
   <div>参数：MA_SHORT/MA_LONG</div>
   <div>频率：日线</div>
+  <div>基准：标的买入持有</div>
   <div class="status">回测完成</div>
 </div>
 <div class="layout">
@@ -412,6 +430,7 @@ def write_html_report(data, out_dir):
       <div class="tbl-wrap" style="max-height:520px;"><pre id="logBox" style="padding:12px;margin:0;font-family:Consolas,monospace;font-size:12px;line-height:1.6;"></pre></div>
     </div>
   </div>
+  <div class="note" style="margin-top:12px;font-size:12px;color:#9ca3af;">说明：基准收益 = 标的买入持有收益，非沪深300等指数。</div>
 </div>
 <script>
 const data = DATA_JSON_PH;
@@ -561,7 +580,7 @@ def main():
     args = parse_args()
     prices = load_prices(args.csv)
     if len(prices) <= args.long:
-        print(f"错误：数据天数 {len(prices)} 必须大于 long 窗口 {args.long}")
+        print(f"错误：数据天数 {len(prices)} 必须大于 long 窗口 {args.long}", flush=True)
         raise SystemExit(1)
     data = run_backtest(prices, args.short, args.long, args.cash, os.path.basename(args.csv))
     write_csv_and_json(data, args.out)
@@ -573,8 +592,8 @@ def main():
     print(f"总收益率: {m['total_return']:.2f}%")
     print(f"年化收益率: {m['annual_return']:.2f}%")
     print(f"最大回撤: {m['max_drawdown']:.2f}% (第{m['max_dd_start']}天 ~ 第{m['max_dd_end']}天)")
-    print(f"峰值净值: {m['max_dd_peak_value']:.2f} (第{m['max_dd_start']}天)")
-    print(f"谷值净值: {m['max_dd_valley_value']:.2f} (第{m['max_dd_end']}天)")
+    print(f"峰值日: 第{m['max_dd_start']}天, 峰值净值: {m['max_dd_peak_value']:.2f}")
+    print(f"谷值日: 第{m['max_dd_end']}天, 谷值净值: {m['max_dd_valley_value']:.2f}")
     print(f"成交笔数: {m['trade_count']}")
     print(f"完成回合: {m['sell_count']}")
     print(f"盈利次数: {m['win_count']}")
