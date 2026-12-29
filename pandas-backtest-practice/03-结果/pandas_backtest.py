@@ -242,7 +242,6 @@ def run_backtest(prices, short, long, cash, security="000001_2023_2024.csv"):
             if portfolio_value > peak:
                 peak = portfolio_value
                 cur_peak_day = day
-                max_dd_peak_value = portfolio_value
             dd = (peak - portfolio_value) / peak if peak else 0.0
             if dd > max_dd:
                 max_dd = dd
@@ -403,6 +402,7 @@ def write_html_report(data, out_dir):
   <div>基准：标的买入持有</div>
   <div class="status">回测完成</div>
 </div>
+<div class="note" style="margin:8px 0;font-size:12px;color:#9ca3af;">说明：基准收益 = 标的买入持有收益，非沪深300等指数。</div>
 <div class="layout">
   <div class="sidebar">
     <a class="active" data-tab="overview">收益概述</a>
@@ -430,7 +430,6 @@ def write_html_report(data, out_dir):
       <div class="tbl-wrap" style="max-height:520px;"><pre id="logBox" style="padding:12px;margin:0;font-family:Consolas,monospace;font-size:12px;line-height:1.6;"></pre></div>
     </div>
   </div>
-  <div class="note" style="margin-top:12px;font-size:12px;color:#9ca3af;">说明：基准收益 = 标的买入持有收益，非沪深300等指数。</div>
 </div>
 <script>
 const data = DATA_JSON_PH;
