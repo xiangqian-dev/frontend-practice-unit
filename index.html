@@ -147,7 +147,7 @@
   </style>
 </head>
 <body>
-  <button id="themeToggle" class="theme-toggle">深色</button>
+  <button id="themeToggle" class="theme-toggle" aria-label="切换主题，当前：自动" title="切换主题，当前：自动">自动</button>
   <div class="container">
     <header>
       <h1>我的前端与 Python 练习作品集</h1>
@@ -274,28 +274,46 @@
     </footer>
   </div>
     <script>
-    (function () {
-      const btn = document.getElementById("themeToggle");
-      const saved = localStorage.getItem("portfolioTheme");
+  (function () {
+    const btn = document.getElementById("themeToggle");
+    const modes = ["auto", "light", "dark"];
+    const labels = { auto: "自动", light: "浅色", dark: "深色" };
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
 
-      if (saved === "dark") {
+    function getSaved() {
+      const v = localStorage.getItem("portfolioTheme");
+      return modes.includes(v) ? v : "auto";
+    }
+
+    function apply(mode) {
+      const effective = mode === "auto" ? (media.matches ? "dark" : "light") : mode;
+
+      if (effective === "dark") {
         document.body.dataset.theme = "dark";
-        btn.textContent = "浅色";
+      } else {
+        delete document.body.dataset.theme;
       }
 
-      btn.addEventListener("click", () => {
-        const isDark = document.body.dataset.theme === "dark";
-        if (isDark) {
-          delete document.body.dataset.theme;
-          localStorage.setItem("portfolioTheme", "light");
-          btn.textContent = "深色";
-        } else {
-          document.body.dataset.theme = "dark";
-          localStorage.setItem("portfolioTheme", "dark");
-          btn.textContent = "浅色";
-        }
-      });
-    })();
-  </script>
+      const text = labels[mode];
+      btn.textContent = text;
+      btn.setAttribute("aria-label", `切换主题，当前：${text}`);
+      btn.title = `切换主题，当前：${text}`;
+    }
+
+    let mode = getSaved();
+    apply(mode);
+
+    btn.addEventListener("click", () => {
+      const idx = modes.indexOf(mode);
+      mode = modes[(idx + 1) % modes.length];
+      localStorage.setItem("portfolioTheme", mode);
+      apply(mode);
+    });
+
+    media.addEventListener("change", () => {
+      if (mode === "auto") apply("auto");
+    });
+  })();
+</script>
 </body>
 </html>
