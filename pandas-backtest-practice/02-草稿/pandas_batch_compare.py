@@ -66,7 +66,7 @@ def write_summary_csv(rows, path):
         w = csv.writer(f)
         w.writerow([
             "短均线", "长均线", "最终总值", "总收益率", "年化收益率", "最大回撤", "最大回撤区间",
-            "成交笔数", "完成回合", "盈利次数", "亏损次数", "平局次数", "胜率", "盈亏比",
+            "成交笔数", "完成回合", "盈利次数", "亏损次数", "平局次数", "胜率", "盈亏比", "报告",
         ])
         for r in rows:
             pl = "—（无亏损交易）" if r["loss_count"] == 0 else str(r["profit_loss_ratio"])
@@ -74,7 +74,7 @@ def write_summary_csv(rows, path):
                 r["short"], r["long"], r["final_value"], r["total_return"], r["annual_return"],
                 r["max_drawdown"], f"第{r['max_dd_start']}天 ~ 第{r['max_dd_end']}天",
                 r["trade_count"], r["sell_count"], r["win_count"], r["loss_count"],
-                r["draw_count"], r["win_rate"], pl,
+                r["draw_count"], r["win_rate"], pl, r["report"],
             ])
 
 
@@ -100,6 +100,7 @@ def build_row_html(r, idx, highlight=""):
         f'<td class="center">{r["draw_count"]}</td>'
         f'<td class="right">{r["win_rate"]:.2f}%</td>'
         f'<td class="right">{pl}</td>'
+        f'<td class="center"><a href="{r["report"]}" target="_blank">查看报告</a></td>'
         f'</tr>'
     )
 
@@ -131,6 +132,7 @@ def write_summary_html(rows, path):
         + th("draw_count", "平局次数", False, "center")
         + th("win_rate", "胜率", True, "right")
         + th("profit_loss_ratio", "盈亏比", True, "right")
+        + th("report", "报告", False, "center")
         + '</tr>'
     )
 
@@ -214,6 +216,7 @@ function buildRowHTML(r, idx, highlight) {
         '<td class="center">' + r.draw_count + '</td>' +
         '<td class="right">' + r.win_rate.toFixed(2) + '%</td>' +
         '<td class="right">' + pl + '</td>' +
+        '<td class="center"><a href="' + r.report + '" target="_blank">查看报告</a></td>' +
         '</tr>'
     );
 }
@@ -223,7 +226,7 @@ function render(indices) {
     if (indices.length === 0) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
-        td.colSpan = 14;
+        td.colSpan = 15;
         td.className = 'center empty';
         td.textContent = '无符合条件数据';
         tr.appendChild(td);
@@ -395,6 +398,7 @@ def main():
             "draw_count": m["draw_count"],
             "win_rate": m["win_rate"],
             "profit_loss_ratio": m["profit_loss_ratio"],
+            "report": f"pandas_batch_runs/MA{short}_MA{long}/backtest_report.html",
         })
         print(
             f"MA{short}/MA{long}: 总值 {m['final_value']:.2f} | 收益 {m['total_return']:.2f}% | "

@@ -46,7 +46,7 @@
   </div>
   <div class="tbl-wrap">
     <table>
-      <thead><tr><th class="sortable center" data-col="short">短均线<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable center" data-col="long">长均线<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable right" data-col="final_value">最终总值<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable right" data-col="total_return">总收益率<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable right" data-col="annual_return">年化收益率<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable right" data-col="max_drawdown">最大回撤<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="center">最大回撤区间</th><th class="sortable center" data-col="trade_count">成交笔数<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable center" data-col="sell_count">完成回合<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="center">盈利次数</th><th class="center">亏损次数</th><th class="center">平局次数</th><th class="sortable right" data-col="win_rate">胜率<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable right" data-col="profit_loss_ratio">盈亏比<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th></tr></thead>
+      <thead><tr><th class="sortable center" data-col="short">短均线<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable center" data-col="long">长均线<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable right" data-col="final_value">最终总值<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable right" data-col="total_return">总收益率<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable right" data-col="annual_return">年化收益率<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable right" data-col="max_drawdown">最大回撤<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="center">最大回撤区间</th><th class="sortable center" data-col="trade_count">成交笔数<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable center" data-col="sell_count">完成回合<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="center">盈利次数</th><th class="center">亏损次数</th><th class="center">平局次数</th><th class="sortable right" data-col="win_rate">胜率<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="sortable right" data-col="profit_loss_ratio">盈亏比<span class="sort-icon" style="margin-left:6px;font-size:11px;color:#9ca3af;"></span></th><th class="center">报告</th></tr></thead>
       <tbody id="tbody"></tbody>
     </table>
   </div>
@@ -54,7 +54,7 @@
 </div>
 
 <script>
-const RAW_DATA = [{"short": 5, "long": 10, "final_value": 86863.0, "total_return": -13.14, "annual_return": -7.21, "max_drawdown": 24.77, "max_dd_start": 15, "max_dd_end": 266, "trade_count": 65, "sell_count": 32, "win_count": 12, "loss_count": 20, "draw_count": 0, "win_rate": 37.5, "profit_loss_ratio": 1.23}, {"short": 5, "long": 20, "final_value": 80521.65, "total_return": -19.48, "annual_return": -11.1, "max_drawdown": 26.59, "max_dd_start": 21, "max_dd_end": 266, "trade_count": 35, "sell_count": 17, "win_count": 3, "loss_count": 14, "draw_count": 0, "win_rate": 17.65, "profit_loss_ratio": 2.33}, {"short": 10, "long": 20, "final_value": 75001.64, "total_return": -25.0, "annual_return": -14.46, "max_drawdown": 26.12, "max_dd_start": 21, "max_dd_end": 474, "trade_count": 29, "sell_count": 14, "win_count": 4, "loss_count": 10, "draw_count": 0, "win_rate": 28.57, "profit_loss_ratio": 0.84}, {"short": 10, "long": 30, "final_value": 100889.84, "total_return": 0.89, "annual_return": 0.49, "max_drawdown": 12.03, "max_dd_start": 333, "max_dd_end": 422, "trade_count": 17, "sell_count": 8, "win_count": 4, "loss_count": 4, "draw_count": 0, "win_rate": 50.0, "profit_loss_ratio": 1.06}];
+const RAW_DATA = [{"short": 5, "long": 10, "final_value": 86863.0, "total_return": -13.14, "annual_return": -7.21, "max_drawdown": 24.77, "max_dd_start": 15, "max_dd_end": 266, "trade_count": 65, "sell_count": 32, "win_count": 12, "loss_count": 20, "draw_count": 0, "win_rate": 37.5, "profit_loss_ratio": 1.23, "report": "pandas_batch_runs/MA5_MA10/backtest_report.html"}, {"short": 5, "long": 20, "final_value": 80521.65, "total_return": -19.48, "annual_return": -11.1, "max_drawdown": 26.59, "max_dd_start": 21, "max_dd_end": 266, "trade_count": 35, "sell_count": 17, "win_count": 3, "loss_count": 14, "draw_count": 0, "win_rate": 17.65, "profit_loss_ratio": 2.33, "report": "pandas_batch_runs/MA5_MA20/backtest_report.html"}, {"short": 10, "long": 20, "final_value": 75001.64, "total_return": -25.0, "annual_return": -14.46, "max_drawdown": 26.12, "max_dd_start": 21, "max_dd_end": 474, "trade_count": 29, "sell_count": 14, "win_count": 4, "loss_count": 10, "draw_count": 0, "win_rate": 28.57, "profit_loss_ratio": 0.84, "report": "pandas_batch_runs/MA10_MA20/backtest_report.html"}, {"short": 10, "long": 30, "final_value": 100889.84, "total_return": 0.89, "annual_return": 0.49, "max_drawdown": 12.03, "max_dd_start": 333, "max_dd_end": 422, "trade_count": 17, "sell_count": 8, "win_count": 4, "loss_count": 4, "draw_count": 0, "win_rate": 50.0, "profit_loss_ratio": 1.06, "report": "pandas_batch_runs/MA10_MA30/backtest_report.html"}];
 const tbody = document.getElementById('tbody');
 const resultCountEl = document.getElementById('resultCount');
 let sortCol = null;
@@ -130,6 +130,7 @@ function buildRowHTML(r, idx, highlight) {
         '<td class="center">' + r.draw_count + '</td>' +
         '<td class="right">' + r.win_rate.toFixed(2) + '%</td>' +
         '<td class="right">' + pl + '</td>' +
+        '<td class="center"><a href="' + r.report + '" target="_blank">查看报告</a></td>' +
         '</tr>'
     );
 }
@@ -139,7 +140,7 @@ function render(indices) {
     if (indices.length === 0) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
-        td.colSpan = 14;
+        td.colSpan = 15;
         td.className = 'center empty';
         td.textContent = '无符合条件数据';
         tr.appendChild(td);
