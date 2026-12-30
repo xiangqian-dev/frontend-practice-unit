@@ -37,3 +37,4 @@
 
 ```text
 pandas-backtest-practice/01-需求/000001_2023_2024.csv
+- pandas 回测支持 --out 独立输出目录，不同参数结果互不覆盖。
