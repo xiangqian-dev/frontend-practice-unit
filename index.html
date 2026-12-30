@@ -12,6 +12,19 @@
       --muted: #667085;
       --primary: #2c7be5;
       --border: #e6ebf1;
+      --tag-bg: #eef4ff;
+      --tag-text: #2c7be5;
+    }
+
+    body[data-theme="dark"] {
+      --bg: #111827;
+      --card: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --primary: #60a5fa;
+      --border: #374151;
+      --tag-bg: #1e3a5f;
+      --tag-text: #93c5fd;
     }
 
     * {
@@ -98,12 +111,32 @@
     }
 
     .tag {
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #eef4ff;
-      color: #2c7be5;
-      font-size: 12px;
+     padding: 4px 10px;
+     border-radius: 999px;
+     background: var(--tag-bg);
+     color: var(--tag-text);
+     font-size: 12px;
     }
+
+    .theme-toggle {
+     position: fixed;
+     top: 16px;
+     right: 20px;
+     z-index: 100;
+     padding: 8px 14px;
+     border: 1px solid var(--border);
+     border-radius: 999px;
+     background: var(--card);
+     color: var(--text);
+     font-size: 14px;
+     cursor: pointer;
+     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+.theme-toggle:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
 
     footer {
       margin-top: 40px;
@@ -114,6 +147,7 @@
   </style>
 </head>
 <body>
+  <button id="themeToggle" class="theme-toggle">深色</button>
   <div class="container">
     <header>
       <h1>我的前端与 Python 练习作品集</h1>
@@ -239,5 +273,29 @@
       © 2026 向千德 · VS Code 本地练习
     </footer>
   </div>
+    <script>
+    (function () {
+      const btn = document.getElementById("themeToggle");
+      const saved = localStorage.getItem("portfolioTheme");
+
+      if (saved === "dark") {
+        document.body.dataset.theme = "dark";
+        btn.textContent = "浅色";
+      }
+
+      btn.addEventListener("click", () => {
+        const isDark = document.body.dataset.theme === "dark";
+        if (isDark) {
+          delete document.body.dataset.theme;
+          localStorage.setItem("portfolioTheme", "light");
+          btn.textContent = "深色";
+        } else {
+          document.body.dataset.theme = "dark";
+          localStorage.setItem("portfolioTheme", "dark");
+          btn.textContent = "浅色";
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
