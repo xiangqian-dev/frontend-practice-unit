@@ -39,11 +39,11 @@ def load_prices(csv_path):
     try:
         df = pd.read_csv(csv_path)
     except Exception as e:
-        print(f"错误：读取 CSV 失败：{e}")
+        print(f"错误：读取 CSV 失败：{e}", flush=True)
         raise SystemExit(1)
 
     if "date" not in df.columns or "close" not in df.columns:
-        print("错误：CSV 必须包含 date 和 close 列")
+        print("错误：CSV 必须包含 date 和 close 列", flush=True)
         raise SystemExit(1)
 
     # date 转 datetime 并排序
@@ -129,14 +129,31 @@ def calc_max_drawdown(equity_curve, initial_cash=0.0, initial_day=0):
             if eq > peak:
                 peak = eq
                 cur_peak_day = day
-                peak_value = eq
             dd = (peak - eq) / peak if peak else 0.0
             if dd > max_dd:
                 max_dd = dd
                 start_day = cur_peak_day
                 end_day = day
+                peak_value = peak
                 valley_value = eq
     return max_dd, start_day, end_day, peak_value, valley_value
+
+
+def calc_ma_rolling(closes, window):
+    """使用 pandas rolling 计算移动平均线。返回 pandas Series，数据不足窗口时为 NaN。"""
+    s = pd.Series(closes, dtype=float)
+    return s.rolling(window=window).mean()
+
+
+def validate_params(short, long, cash, num_prices):
+    """校验回测参数，返回 None 或抛出 ValueError（中文消息）。"""
+    if not (short < long):
+        raise ValueError("错误：--short 必须小于 --long")
+    if not (cash > 0):
+        raise ValueError("错误：--cash 必须大于 0")
+    if num_prices <= long:
+        raise ValueError(f"错误：数据天数 {num_prices} 必须大于 long 窗口 {long}")
+    return True
 
 
 def run_backtest(prices, short, long, cash, security="000001_2023_2024.csv"):
@@ -170,9 +187,8 @@ def run_backtest(prices, short, long, cash, security="000001_2023_2024.csv"):
     closes = [p[1] for p in prices]
 
     # 使用 pandas rolling 计算均线
-    s = pd.Series(closes)
-    short_ma_series = s.rolling(window=short).mean()
-    long_ma_series = s.rolling(window=long).mean()
+    short_ma_series = calc_ma_rolling(closes, short)
+    long_ma_series = calc_ma_rolling(closes, long)
 
     for i in range(long, len(prices)):
         ma_short = short_ma_series.iloc[i]
@@ -578,8 +594,10 @@ document.querySelectorAll('.sidebar a').forEach(a => {
 def main():
     args = parse_args()
     prices = load_prices(args.csv)
-    if len(prices) <= args.long:
-        print(f"错误：数据天数 {len(prices)} 必须大于 long 窗口 {args.long}", flush=True)
+    try:
+        validate_params(args.short, args.long, args.cash, len(prices))
+    except ValueError as e:
+        print(str(e), flush=True)
         raise SystemExit(1)
     data = run_backtest(prices, args.short, args.long, args.cash, os.path.basename(args.csv))
     write_csv_and_json(data, args.out)
