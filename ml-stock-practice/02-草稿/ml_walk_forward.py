@@ -5,6 +5,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from sklearn.linear_model import Lasso, LinearRegression, Ridge, LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
@@ -227,6 +228,8 @@ def main():
         {"name": "Ridge(alpha=100)", "kind": "linear", "factory": lambda: Ridge(alpha=100.0)},
         {"name": "Lasso(alpha=0.001)", "kind": "linear", "factory": lambda: Lasso(alpha=0.001, max_iter=100000)},
         {"name": "LogisticRegression", "kind": "class", "factory": lambda: LogisticRegression(max_iter=1000, random_state=0)},
+        {"name": "RandomForestRegressor", "kind": "linear", "factory": lambda: RandomForestRegressor(n_estimators=200, max_depth=4, min_samples_leaf=10, random_state=42)},
+        {"name": "RandomForestClassifier", "kind": "class", "factory": lambda: RandomForestClassifier(n_estimators=200, max_depth=4, min_samples_leaf=10, random_state=42)},
     ]
 
     records = []
@@ -315,6 +318,15 @@ def main():
     print(f"汇总已保存: {summary_path}")
     print("")
 
+    # 随机森林逐 fold 输出
+    print("========== 随机森林逐 fold ==========")
+    for name in ["RandomForestRegressor", "RandomForestClassifier"]:
+        print(f"--- {name} ---")
+        sub = [r for r in records if r["model"] == name]
+        for r in sub:
+            print(f"Fold {r['fold']}: IC {r['ic']:.6f}，RankIC {r['rankic']:.6f}，方向准确率 {r['direction_acc']:.2f}%，策略收益 {r['strategy_return']:.2f}%（基准 {r['benchmark_return']:.2f}%，超额 {r['excess_return']:.2f}%）")
+        print("")
+
     # 模型对比（每模型汇总）
     print("========== 模型对比（每模型跨 fold 汇总） ==========")
     comp_rows = []
@@ -333,7 +345,7 @@ def main():
         })
     comp_df = pd.DataFrame(comp_rows)
     print(comp_df.to_string(index=False))
-    print("说明: LogisticRegression 以预测上涨概率作为 IC/RankIC 评分、概率>0.5 持有；Lasso 使用 alpha=0.001。")
+    print("说明: 分类模型（LogisticRegression/RandomForestClassifier）以预测上涨概率作为 IC/RankIC 评分、概率>0.5 持有；回归模型（Linear/Ridge/Lasso/RandomForestRegressor）用预测收益>0 持有；Lasso 使用 alpha=0.001。")
     print("")
 
     compare_path = os.path.join(args.out, "walk_forward_model_compare.csv")
