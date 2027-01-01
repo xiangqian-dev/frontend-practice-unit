@@ -151,7 +151,7 @@ def run_strategy(hold_seg, df, raw_sorted, test_start, n_test, cash0):
 
 
 def fit_predict(spec, train_df, test_df):
-    """在 fold 上拟合并预测。返回 (y_score, y_pred_binary, y_test)。"""
+    """在 fold 上拟合并预测。返回 (训练集 score, 测试集 score, 测试集二值预测, y_test)。"""
     X_train = train_df[FEATURE_COLS].values
     y_train = train_df["future_ret_5"].values
     X_test = test_df[FEATURE_COLS].values
@@ -167,15 +167,18 @@ def fit_predict(spec, train_df, test_df):
         if len(np.unique(y_bin_train)) < 2:
             raise ValueError("训练集只有一个类别，无法拟合 LogisticRegression")
         model.fit(X_train_scaled, y_bin_train)
-        proba = model.predict_proba(X_test_scaled)
+        proba_train = model.predict_proba(X_train_scaled)
+        proba_test = model.predict_proba(X_test_scaled)
         pos_idx = int(np.where(model.classes_ == 1)[0][0])
-        y_score = proba[:, pos_idx]
+        y_score_train = proba_train[:, pos_idx]
+        y_score = proba_test[:, pos_idx]
         y_pred_binary = y_score > 0.5
     else:
         model.fit(X_train_scaled, y_train)
+        y_score_train = model.predict(X_train_scaled)
         y_score = model.predict(X_test_scaled)
         y_pred_binary = y_score > 0
-    return y_score, y_pred_binary, y_test
+    return y_score_train, y_score, y_pred_binary, y_test
 
 
 def compute_metrics(y_score, y_pred_binary, y_test):
@@ -232,7 +235,9 @@ def main():
         {"name": "RandomForestClassifier", "kind": "class", "factory": lambda: RandomForestClassifier(n_estimators=200, max_depth=4, min_samples_leaf=10, random_state=42)},
     ]
 
+    THRESHOLD_MODES = ["fixed_0_5", "train_median", "train_p60", "train_p40"]
     records = []
+    thresh_records = []
     for fold_idx, (tr_start, tr_end, te_start, te_end) in enumerate(folds, start=1):
         train_df = df.iloc[tr_start:tr_end]
         test_df = df.iloc[te_start:te_end]
@@ -248,7 +253,7 @@ def main():
         benchmark_return = (bench_end / bench_start - 1) * 100
 
         for spec in models:
-            y_score, y_pred_binary, y_test = fit_predict(spec, train_df, test_df)
+            y_score_train, y_score, y_pred_binary, y_test = fit_predict(spec, train_df, test_df)
             ic, rankic, direction_acc = compute_metrics(y_score, y_pred_binary, y_test)
             res = run_strategy(y_pred_binary, df, raw_sorted, te_start, len(test_df), args.cash)
             strategy_return = (res["final_value"] / args.cash - 1) * 100
@@ -273,6 +278,47 @@ def main():
                 "buy_count": res["buy_count"],
                 "sell_count": res["sell_count"],
             })
+
+            # 分类模型：多阈值模式（阈值只用训练集预测概率）
+            if spec["kind"] == "class":
+                for mode in THRESHOLD_MODES:
+                    if mode == "fixed_0_5":
+                        thr = 0.5
+                    elif mode == "train_median":
+                        thr = float(np.median(y_score_train))
+                    elif mode == "train_p60":
+                        thr = float(np.percentile(y_score_train, 60))
+                    elif mode == "train_p40":
+                        thr = float(np.percentile(y_score_train, 40))
+                    else:
+                        raise ValueError(mode)
+                    hold_seg = y_score > thr
+                    res_t = run_strategy(hold_seg, df, raw_sorted, te_start, len(test_df), args.cash)
+                    strat_t = (res_t["final_value"] / args.cash - 1) * 100
+                    thresh_records.append({
+                        "model": spec["name"],
+                        "threshold_mode": mode,
+                        "threshold_value": thr,
+                        "fold": fold_idx,
+                        "train_start_day": train_start_day,
+                        "train_end_day": train_end_day,
+                        "test_start_day": test_start_day,
+                        "test_end_day": test_end_day,
+                        "train_samples": len(train_df),
+                        "test_samples": len(test_df),
+                        "ic": ic,
+                        "rankic": rankic,
+                        "direction_acc": direction_acc,
+                        "strategy_return": strat_t,
+                        "benchmark_return": benchmark_return,
+                        "excess_return": strat_t - benchmark_return,
+                        "holding_days": res_t["holding_days"],
+                        "trade_count": res_t["trade_count"],
+                        "buy_count": res_t["buy_count"],
+                        "sell_count": res_t["sell_count"],
+                        "pred_above_ratio": float(np.mean(hold_seg)) * 100,
+                        "rebalance_signal_days": int(sum(1 for i in range(len(test_df)) if i % 5 == 0 and bool(hold_seg[i]))),
+                    })
 
     # 逐 fold 诊断（LinearRegression 主模型）
     print("========== Walk-forward 滚动样本外验证（LinearRegression 逐 fold 诊断） ==========")
@@ -351,6 +397,46 @@ def main():
     compare_path = os.path.join(args.out, "walk_forward_model_compare.csv")
     comp_df.to_csv(compare_path, index=False, encoding="utf-8-sig")
     print(f"模型对比已保存: {compare_path}")
+    print("")
+
+    # 阈值模式对比（仅分类模型）
+    thresh_df = pd.DataFrame(thresh_records)
+    print("========== 阈值模式逐 fold（分类模型） ==========")
+    for name in ["LogisticRegression", "RandomForestClassifier"]:
+        print(f"--- {name} ---")
+        sub = thresh_df[thresh_df["model"] == name]
+        for _, r in sub.iterrows():
+            print(f"Fold {int(r['fold'])} [{r['threshold_mode']}] thr={r['threshold_value']:.4f} pred>thr={r['pred_above_ratio']:.1f}% 调仓日触发{int(r['rebalance_signal_days'])} 持仓{int(r['holding_days'])}/{int(r['test_samples'])} 交易{int(r['trade_count'])} 策略{r['strategy_return']:.2f}% 基准{r['benchmark_return']:.2f}% 超额{r['excess_return']:.2f}%")
+        print("")
+
+    thr_agg_rows = []
+    for name in ["LogisticRegression", "RandomForestClassifier"]:
+        for mode in THRESHOLD_MODES:
+            sub = thresh_df[(thresh_df["model"] == name) & (thresh_df["threshold_mode"] == mode)]
+            thr_agg_rows.append({
+                "model": name,
+                "threshold_mode": mode,
+                "avg_threshold_value": float(sub["threshold_value"].mean()),
+                "avg_ic": float(sub["ic"].mean()),
+                "avg_rankic": float(sub["rankic"].mean()),
+                "avg_direction_acc": float(sub["direction_acc"].mean()),
+                "avg_strategy_return": float(sub["strategy_return"].mean()),
+                "avg_benchmark_return": float(sub["benchmark_return"].mean()),
+                "avg_excess_return": float(sub["excess_return"].mean()),
+                "ic_positive_folds": int((sub["ic"] > 0).sum()),
+                "n_folds": len(sub),
+                "avg_trade_count": float(sub["trade_count"].mean()),
+                "avg_holding_days": float(sub["holding_days"].mean()),
+                "avg_pred_above_ratio": float(sub["pred_above_ratio"].mean()),
+            })
+    thr_agg_df = pd.DataFrame(thr_agg_rows)
+    print("========== 阈值模式汇总对比 ==========")
+    print(thr_agg_df.to_string(index=False))
+    print("说明: 阈值仅用训练集预测概率计算（fixed_0_5=0.5，train_median=中位数，train_p60=60%分位，train_p40=40%分位）；交易规则/费用/切分/embargo/Scaler 未变。")
+    print("")
+    thr_path = os.path.join(args.out, "walk_forward_threshold_compare.csv")
+    thr_agg_df.to_csv(thr_path, index=False, encoding="utf-8-sig")
+    print(f"阈值对比已保存: {thr_path}")
 
 
 if __name__ == "__main__":
